@@ -1,0 +1,16 @@
+body {
+    margin: 10px;
+    background: darkgray;
+    display: flex;
+    flex-direction: column;
+
+    #lobby-page {
+        background: red;
+        height: 50%;
+    }
+
+    #game-page {
+        background: green;
+        height: 50%;
+    }
+}
