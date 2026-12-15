@@ -8,12 +8,43 @@
     <link rel="stylesheet" href="./frontend/css/style.css">
 </head>
 <body>
-    <div id="lobby-page">
+    <div id="player-name-display" hidden>
+        <div id="player-name-row">
+            <div id="player-name-text">
+                <div id="player-name-label">Your name</div>
+                <div id="player-name-value"></div>
+            </div>
+            <input id="player-name-edit-input" placeholder="Enter your name" hidden>
+            <button id="player-name-edit-button" title="Edit name">✏️</button>
+        </div>
+    </div>
 
+    <div id="toast" role="alert" hidden>
+        <span id="toast-text"></span>
+        <div id="toast-bar"></div>
+    </div>
+
+    <div id="lobby-page">
+        <div id="join-form">
+            <input id="player-name-input" type="text" placeholder="Enter your name">
+            <button id="find-room-button">Find room</button>
+        </div>
+        <div id="waiting-hint" hidden>
+            <div>Waiting for other players...</div>
+            <button id="cancel-search-button">Cancel</button>
+        </div>
     </div>
 
     <div id="game-page">
+        <div id="game-actions">
+            <button id="leave-room-button">Leave Room</button>
+            <button id="start-game-button">Start</button>
+        </div>
         <div id="messages-box"></div>
+        <aside id="player-list-box">
+            <div id="player-list-title">Players</div>
+            <ul id="player-list"></ul>
+        </aside>
         <div>
             <input id="message-input" type="text" placeholder="type a message">
             <button id="send-message-button">Send</button>

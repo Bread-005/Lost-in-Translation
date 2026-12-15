@@ -1,6 +1,6 @@
 body {
     margin: 10px;
-    background: darkgray;
+    background: green;
     display: flex;
     flex-direction: column;
 
@@ -12,27 +12,269 @@ body {
         }
     }
 
+    #player-name-display {
+        position: fixed;
+        top: 15px;
+        left: 15px;
+        color: white;
+
+        #player-name-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #player-name-edit-input {
+            height: 30px;
+            width: 120px;
+        }
+
+        #player-name-edit-button {
+            height: 30px;
+            cursor: pointer;
+        }
+
+        #player-name-label {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        #player-name-value {
+            font-weight: bold;
+        }
+    }
+
+    #toast:not([hidden]) {
+        position: fixed;
+        top: 15px;
+        right: 15px;
+        z-index: 10;
+        max-width: calc(100vw - 30px);
+        box-sizing: border-box;
+        padding: 12px 20px;
+        color: white;
+        background: crimson;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+
+        &[data-type="success"] {
+            background: seagreen;
+        }
+
+        #toast-bar {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            height: 4px;
+            background: white;
+            opacity: 0.7;
+            transform-origin: left;
+        }
+    }
+
     #lobby-page {
-        background: red;
-        height: 50%;
+        height: calc(100vh - 20px);
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
+
+        #join-form {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #waiting-hint:not([hidden]) {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            font-size: 24px;
+            text-align: center;
+        }
+
+        #cancel-search-button {
+            height: 44px;
+            padding: 0 32px;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: white;
+            background: transparent;
+            border: 2px solid white;
+            border-radius: 22px;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s, transform 0.1s;
+
+            &:hover {
+                background: crimson;
+                border-color: crimson;
+            }
+
+            &:active {
+                transform: scale(0.95);
+            }
+        }
+
+        #player-name-input {
+            height: 44px;
+            width: 240px;
+            padding: 0 20px;
+            font-size: 16px;
+            color: #1b3a1b;
+            background: white;
+            border: 2px solid transparent;
+            border-radius: 22px;
+            outline: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: border-color 0.2s, box-shadow 0.2s;
+
+            &:focus {
+                border-color: dodgerblue;
+                box-shadow: 0 0 0 4px rgba(30, 144, 255, 0.35);
+            }
+        }
+
+        #find-room-button {
+            height: 44px;
+            padding: 0 32px;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: white;
+            background: dodgerblue;
+            border: none;
+            border-radius: 22px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: background 0.2s, transform 0.1s;
+
+            &:hover {
+                background: #4aa8ff;
+            }
+
+            &:active {
+                transform: scale(0.95);
+            }
+        }
     }
 
     #game-page {
-        background: green;
-        height: 50%;
+        height: calc(100dvh - 20px);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        padding-bottom: 70px;
+        box-sizing: border-box;
+
+        #game-actions {
+            position: fixed;
+            bottom: 15px;
+            left: 15px;
+            right: 15px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+
+            @media (max-width: 600px) {
+                display: flex;
+                gap: 10px;
+            }
+        }
+
+        #leave-room-button {
+            justify-self: start;
+            height: 44px;
+            padding: 0 32px;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: white;
+            background: transparent;
+            border: 2px solid white;
+            border-radius: 22px;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, transform 0.1s;
+
+            &:hover {
+                background: crimson;
+                border-color: crimson;
+            }
+
+            &:active {
+                transform: scale(0.95);
+            }
+        }
 
         #messages-box {
             background: rgba(0, 0, 0, 0.7);
             color: white;
-            width: 400px;
-            height: 200px;
+            width: min(400px, 100%);
+            box-sizing: border-box;
+            height: 60dvh;
             overflow-y: auto;
             padding: 5px;
             margin-bottom: 10px;
+
+            .message-sender {
+                color: gold;
+                font-weight: bold;
+            }
+        }
+
+        #start-game-button {
+            height: 44px;
+            padding: 0 32px;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: white;
+            background: dodgerblue;
+            border: none;
+            border-radius: 22px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: background 0.2s, transform 0.1s;
+
+            &:hover {
+                background: #4aa8ff;
+            }
+
+            &:active {
+                transform: scale(0.95);
+            }
+        }
+
+        #player-list-box {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            min-width: 160px;
+            padding: 10px 15px;
+            color: white;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 12px;
+
+            #player-list-title {
+                font-size: 12px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                opacity: 0.7;
+            }
+
+            #player-list {
+                margin: 8px 0 0;
+                padding: 0;
+                list-style: none;
+                font-weight: bold;
+            }
         }
 
         input {
@@ -43,5 +285,15 @@ body {
         button {
             height: 30px;
         }
+    }
+}
+
+@keyframes toast-countdown {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
     }
 }
