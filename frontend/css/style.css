@@ -74,6 +74,22 @@ body {
         }
     }
 
+    #game-banner:not([hidden]) {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        z-index: 10;
+        transform: translate(-50%, -50%);
+        padding: 20px 40px;
+        color: white;
+        font-size: 2.5rem;
+        font-weight: bold;
+        white-space: nowrap;
+        background: rgba(0, 0, 0, 0.8);
+        border-radius: 20px;
+        pointer-events: none;
+    }
+
     #lobby-page {
         height: calc(100vh - 20px);
         display: flex;
@@ -295,5 +311,15 @@ body {
 
     to {
         transform: scaleX(0);
+    }
+}
+
+@keyframes game-banner-fade {
+    0%, 70% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
     }
 }

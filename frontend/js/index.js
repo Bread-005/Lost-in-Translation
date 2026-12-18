@@ -1,6 +1,7 @@
 const idPlayer = getIdPlayer();
 const socket = new WebSocket(`ws://localhost:8080?idPlayer=${idPlayer}`);
 const TOAST_MILLISECONDS = 3000;
+const GAME_BANNER_MILLISECONDS = 2500;
 let pendingPlayerName = null;
 let toastTimer;
 
@@ -44,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     document.getElementById("start-game-button").addEventListener("click", () => {
-        showToast("Coming soon", "success");
+        socket.send(JSON.stringify({type: "startGame"}));
     });
 
     document.getElementById("cancel-search-button").addEventListener("click", () => {
@@ -129,6 +130,18 @@ function showToast(text, type = "error") {
 }
 
 /**
+ * Shows the "Game starts" banner in the middle of the screen. It fades out by itself.
+ */
+function showGameBanner() {
+    const banner = document.getElementById("game-banner");
+    banner.hidden = false;
+    // Restart the animation, also when the banner was shown before.
+    banner.style.animation = "none";
+    void banner.offsetWidth;
+    banner.style.animation = `game-banner-fade ${GAME_BANNER_MILLISECONDS}ms ease-out forwards`;
+}
+
+/**
  * Shows the own name in the top left corner. Without a name it stays hidden.
  *
  * @param {string|null} playerName
@@ -197,9 +210,16 @@ function handleServerMessage(message) {
         return;
     }
 
+    if (message.type === "gameStarted") {
+        document.getElementById("start-game-button").hidden = true;
+        showGameBanner();
+        return;
+    }
+
     if (message.type === "joined") {
         commitPendingPlayerName();
         showRoom(message.roomName);
+        document.getElementById("start-game-button").hidden = message.hasStarted;
     }
 
     renderMessages(message.messages);

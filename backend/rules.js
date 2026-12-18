@@ -31,4 +31,4 @@ function getRuleByName(name) {
     });
 }
 
-module.exports = {rules, getRuleByName};
+export {rules, getRuleByName};

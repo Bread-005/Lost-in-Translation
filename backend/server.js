@@ -1,4 +1,5 @@
-const {WebSocketServer, WebSocket} = require('ws');
+import {WebSocketServer, WebSocket} from "ws";
+import {rules, getRuleByName} from "./rules.js";
 
 const PORT = 8080;
 const LOBBY = 'lobby';
@@ -19,7 +20,7 @@ const sessions = new Map();
 let roomCounter = 0;
 
 function createRoom(roomName, isOpen) {
-    rooms.set(roomName, {idPlayers: new Set(), messages: [], isOpen});
+    rooms.set(roomName, {idPlayers: new Set(), messages: [], isOpen, hasStarted: false});
 }
 
 function sendJson(socket, payload) {
@@ -45,6 +46,17 @@ function broadcastPlayers(roomName) {
 }
 
 /**
+ * Returns the room messages as one player sees them. Own messages stay as written.
+ * Messages of others show the text with the rule of the sender applied.
+ */
+function getMessagesFor(room, idPlayer) {
+    return room.messages.map((message) => {
+        const text = message.idSender === idPlayer ? message.text : message.ruleText;
+        return {playerName: message.playerName, text};
+    });
+}
+
+/**
  * Moves a player into a room and tells the player which room it is.
  */
 function joinRoom(idPlayer, roomName) {
@@ -54,7 +66,12 @@ function joinRoom(idPlayer, roomName) {
     const session = sessions.get(idPlayer);
     room.idPlayers.add(idPlayer);
     session.roomName = roomName;
-    sendJson(session.socket, {type: 'joined', roomName, messages: room.messages});
+    sendJson(session.socket, {
+        type: 'joined',
+        roomName,
+        messages: getMessagesFor(room, idPlayer),
+        hasStarted: room.hasStarted,
+    });
     broadcastPlayers(roomName);
 }
 
@@ -152,10 +169,47 @@ function writeMessage(idSender, text) {
     }
 
     const room = rooms.get(roomName);
-    room.messages.push({playerName: sessions.get(idSender).playerName, text});
+    const {playerName, ruleName} = sessions.get(idSender);
+    const rule = getRuleByName(ruleName);
+    const ruleText = rule === undefined ? text : rule.apply(text);
+    room.messages.push({idSender, playerName, text, ruleText});
 
     for (const idPlayer of room.idPlayers) {
-        sendJson(sessions.get(idPlayer).socket, {type: 'messages', messages: room.messages});
+        sendJson(sessions.get(idPlayer).socket, {
+            type: 'messages',
+            messages: getMessagesFor(room, idPlayer),
+        });
+    }
+}
+
+/**
+ * Gives every player of the room a different secret rule. The rule stays on the server.
+ * Does nothing in the lobby, in the waiting room, after the start or with too few rules.
+ */
+function startGame(idPlayer) {
+    const roomName = sessions.get(idPlayer).roomName;
+
+    if (roomName === LOBBY || roomName === WAITING_ROOM) {
+        return;
+    }
+
+    const room = rooms.get(roomName);
+
+    if (room.hasStarted || room.idPlayers.size > rules.length) {
+        return;
+    }
+
+    const shuffledRules = [...rules].sort(() => {
+        return Math.random() - 0.5;
+    });
+
+    [...room.idPlayers].forEach((idRoomPlayer, index) => {
+        sessions.get(idRoomPlayer).ruleName = shuffledRules[index].name;
+    });
+    room.hasStarted = true;
+
+    for (const idRoomPlayer of room.idPlayers) {
+        sendJson(sessions.get(idRoomPlayer).socket, {type: 'gameStarted'});
     }
 }
 
@@ -217,6 +271,10 @@ function handleMessage(idPlayer, data) {
         renamePlayer(idPlayer, message.playerName);
     }
 
+    if (message.type === 'startGame') {
+        startGame(idPlayer);
+    }
+
     if (message.type === 'chat') {
         writeMessage(idPlayer, message.text);
     }
@@ -238,7 +296,12 @@ function connectPlayer(idPlayer, socket) {
     session.socket.close();
     session.socket = socket;
     const room = rooms.get(session.roomName);
-    sendJson(socket, {type: 'joined', roomName: session.roomName, messages: room.messages});
+    sendJson(socket, {
+        type: 'joined',
+        roomName: session.roomName,
+        messages: getMessagesFor(room, idPlayer),
+        hasStarted: room.hasStarted,
+    });
     broadcastPlayers(session.roomName);
 }
 
