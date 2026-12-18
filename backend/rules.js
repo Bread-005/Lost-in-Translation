@@ -21,9 +21,26 @@ function hideEverySecondWord(text) {
 }
 
 const rules = [
-    {name: 'hideEverySecondWord', apply: hideEverySecondWord},
-    {name: 'hideEverySecondSign', apply: hideEverySecondSign},
+    {
+        name: 'hideEverySecondSign',
+        description: 'Every second sign is removed',
+        apply: hideEverySecondSign,
+    },
+    {
+        name: 'hideEverySecondWord',
+        description: 'Every second word is removed',
+        apply: hideEverySecondWord,
+    },
 ];
+
+/**
+ * Returns all rules without the apply function. The list is safe to send to players.
+ */
+function getRuleOptions() {
+    return rules.map(({name, description}) => {
+        return {name, description};
+    });
+}
 
 function getRuleByName(name) {
     return rules.find((rule) => {
@@ -31,4 +48,4 @@ function getRuleByName(name) {
     });
 }
 
-export {rules, getRuleByName};
+export {rules, getRuleByName, getRuleOptions};

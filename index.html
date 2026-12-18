@@ -42,7 +42,18 @@
             <button id="leave-room-button">Leave Room</button>
             <button id="start-game-button">Start</button>
         </div>
-        <div id="messages-box"></div>
+        <div id="chat-area">
+            <div id="messages-box"></div>
+            <div id="rule-guess-box" class="collapsed" hidden>
+                <div id="rule-guess-header">
+                    <span id="rule-guess-title">Your guess</span>
+                    <button id="rule-guess-toggle" title="Expand" aria-expanded="false">▼</button>
+                </div>
+                <input id="rule-search-input" type="text" placeholder="search rule ..." autocomplete="off">
+                <div id="rule-list"></div>
+                <button id="rule-guess-submit" hidden>Guess selected rule as your rule</button>
+            </div>
+        </div>
         <aside id="player-list-box">
             <div id="player-list-title">Players</div>
             <ul id="player-list"></ul>

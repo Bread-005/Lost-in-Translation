@@ -1,5 +1,5 @@
 import {WebSocketServer, WebSocket} from "ws";
-import {rules, getRuleByName} from "./rules.js";
+import {rules, getRuleByName, getRuleOptions} from "./rules.js";
 
 const PORT = 8080;
 const LOBBY = 'lobby';
@@ -51,6 +51,10 @@ function broadcastPlayers(roomName) {
  */
 function getMessagesFor(room, idPlayer) {
     return room.messages.map((message) => {
+        if (message.isSystem) {
+            return {playerName: 'System', text: message.text, systemType: message.systemType};
+        }
+
         const text = message.idSender === idPlayer ? message.text : message.ruleText;
         return {playerName: message.playerName, text};
     });
@@ -66,11 +70,15 @@ function joinRoom(idPlayer, roomName) {
     const session = sessions.get(idPlayer);
     room.idPlayers.add(idPlayer);
     session.roomName = roomName;
+    session.hasGuessedRule = false;
+    session.hasSubmittedGuess = false;
     sendJson(session.socket, {
         type: 'joined',
         roomName,
         messages: getMessagesFor(room, idPlayer),
         hasStarted: room.hasStarted,
+        hasSubmittedGuess: session.hasSubmittedGuess,
+        ruleOptions: getRuleOptions(),
     });
     broadcastPlayers(roomName);
 }
@@ -174,12 +182,115 @@ function writeMessage(idSender, rawText) {
     const rule = getRuleByName(ruleName);
     const ruleText = rule === undefined ? text : rule.apply(text);
     room.messages.push({idSender, playerName, text, ruleText});
+    broadcastMessages(room);
+}
 
+/**
+ * Sends the room history to every player in the room.
+ */
+function broadcastMessages(room) {
     for (const idPlayer of room.idPlayers) {
         sendJson(sessions.get(idPlayer).socket, {
             type: 'messages',
             messages: getMessagesFor(room, idPlayer),
         });
+    }
+}
+
+/**
+ * Adds a system message to the room and sends it to every player.
+ * The type is 'info', 'success' or 'error'. The client uses it for the color.
+ */
+function writeSystemMessage(room, text, systemType) {
+    room.messages.push({isSystem: true, text, systemType});
+    broadcastMessages(room);
+}
+
+/**
+ * Checks the guess of a player and tells the whole room the result.
+ * Every player has one guess. Does nothing before the start or after the guess was made.
+ */
+function guessRule(idPlayer, guessedRuleName) {
+    const session = sessions.get(idPlayer);
+    const room = rooms.get(session.roomName);
+
+    if (!room.hasStarted || session.hasSubmittedGuess) {
+        return;
+    }
+
+    session.hasSubmittedGuess = true;
+    session.hasGuessedRule = guessedRuleName === session.ruleName;
+    writeGuessResult(room, session);
+    endGameIfEveryoneGuessed(room);
+}
+
+/**
+ * Tells the room if a player guessed the rule. A right guess shows how many players got it.
+ */
+function writeGuessResult(room, session) {
+    if (!session.hasGuessedRule) {
+        writeSystemMessage(
+            room,
+            `${session.playerName} has guessed their secret chat rule incorrectly.`,
+            'error',
+        );
+        return;
+    }
+
+    const guessedCount = [...room.idPlayers]
+        .filter((idRoomPlayer) => sessions.get(idRoomPlayer).hasGuessedRule)
+        .length;
+    writeSystemMessage(
+        room,
+        `${session.playerName} has figured out their secret chat rule. `
+            + `(${guessedCount}/${room.idPlayers.size})`,
+        'success',
+    );
+}
+
+/**
+ * Ends the game when every player has guessed. The system reveals all rules
+ * and tells if the team has won.
+ */
+function endGameIfEveryoneGuessed(room) {
+    const roomSessions = [...room.idPlayers].map((idPlayer) => sessions.get(idPlayer));
+
+    if (!roomSessions.every((session) => session.hasSubmittedGuess)) {
+        return;
+    }
+
+    writeSystemMessage(room, 'The game is over.', 'info');
+
+    for (const session of roomSessions) {
+        const rule = getRuleByName(session.ruleName);
+        const result = session.hasGuessedRule ? 'guessed it' : 'did not guess it';
+        writeSystemMessage(
+            room,
+            `${session.playerName} had the rule "${rule.description}" and ${result}.`,
+            'info',
+        );
+    }
+
+    if (roomSessions.every((session) => session.hasGuessedRule)) {
+        writeSystemMessage(room, 'Everyone guessed right. The team has won!', 'success');
+    } else {
+        writeSystemMessage(room, 'Not everyone guessed right. The team has lost.', 'error');
+    }
+
+    resetGame(room, roomSessions);
+}
+
+/**
+ * Takes the room back to the state before the start, so the players can start a new game.
+ */
+function resetGame(room, roomSessions) {
+    room.hasStarted = false;
+
+    for (const session of roomSessions) {
+        session.ruleName = undefined;
+        session.hasGuessedRule = false;
+        session.hasSubmittedGuess = false;
+        sendJson(session.socket, {type: 'gameEnded'});
     }
 }
 
@@ -210,8 +321,10 @@ function startGame(idPlayer) {
     room.hasStarted = true;
 
     for (const idRoomPlayer of room.idPlayers) {
-        sendJson(sessions.get(idRoomPlayer).socket, {type: 'gameStarted'});
+        sendJson(sessions.get(idRoomPlayer).socket, {type: 'gameStarted', ruleOptions: getRuleOptions()});
     }
+
+    writeSystemMessage(room, 'The game has started.', 'info');
 }
 
 /**
@@ -276,6 +389,10 @@ function handleMessage(idPlayer, data) {
         startGame(idPlayer);
     }
 
+    if (message.type === 'guessRule') {
+        guessRule(idPlayer, message.ruleName);
+    }
+
     if (message.type === 'chat') {
         writeMessage(idPlayer, message.text);
     }
@@ -302,6 +419,8 @@ function connectPlayer(idPlayer, socket) {
         roomName: session.roomName,
         messages: getMessagesFor(room, idPlayer),
         hasStarted: room.hasStarted,
+        hasSubmittedGuess: session.hasSubmittedGuess === true,
+        ruleOptions: getRuleOptions(),
     });
     broadcastPlayers(session.roomName);
 }

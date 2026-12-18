@@ -3,6 +3,9 @@ const socket = new WebSocket(`ws://localhost:8080?idPlayer=${idPlayer}`);
 const TOAST_MILLISECONDS = 3000;
 const GAME_BANNER_MILLISECONDS = 2500;
 let pendingPlayerName = null;
+let ruleOptions = [];
+let guessedRuleName = null;
+let isGuessSubmitted = false;
 let toastTimer;
 
 /**
@@ -83,6 +86,21 @@ document.addEventListener("DOMContentLoaded", () => {
             messageInput.value = previousMessageValue + " ";
         }
         previousMessageValue = messageInput.value;
+    });
+
+    document.getElementById("rule-guess-header").addEventListener("click", () => {
+        toggleRuleGuessBox();
+    });
+
+    document.getElementById("rule-search-input").addEventListener("input", () => {
+        renderRuleList();
+    });
+
+    document.getElementById("rule-guess-submit").addEventListener("click", () => {
+        socket.send(JSON.stringify({type: "guessRule", ruleName: guessedRuleName}));
+        isGuessSubmitted = true;
+        guessedRuleName = null;
+        renderRuleList();
     });
 
     document.getElementById("send-message-button").addEventListener("click", () => {
@@ -224,7 +242,16 @@ function handleServerMessage(message) {
 
     if (message.type === "gameStarted") {
         document.getElementById("start-game-button").hidden = true;
+        renderRuleOptions(message.ruleOptions);
         showGameBanner();
+        return;
+    }
+
+    if (message.type === "gameEnded") {
+        document.getElementById("start-game-button").hidden = false;
+        guessedRuleName = null;
+        isGuessSubmitted = false;
+        renderRuleOptions([]);
         return;
     }
 
@@ -232,6 +259,9 @@ function handleServerMessage(message) {
         commitPendingPlayerName();
         showRoom(message.roomName);
         document.getElementById("start-game-button").hidden = message.hasStarted;
+        guessedRuleName = null;
+        isGuessSubmitted = message.hasSubmittedGuess;
+        renderRuleOptions(message.hasStarted ? message.ruleOptions : []);
     }
 
     renderMessages(message.messages);
@@ -282,6 +312,10 @@ function renderMessages(messages) {
 
     for (const message of messages) {
         const messageElement = document.createElement("div");
+        if (message.systemType !== undefined) {
+            messageElement.classList.add(`system-${message.systemType}`);
+        }
+
         const nameElement = document.createElement("span");
         nameElement.className = "message-sender";
         nameElement.textContent = `${message.playerName}: `;
@@ -290,6 +324,56 @@ function renderMessages(messages) {
     }
 
     messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+
+/**
+ * Stores all rules and shows them in the guess box. Without rules the box stays hidden.
+ *
+ * @param {{name: string, description: string}[]} newRuleOptions
+ */
+function renderRuleOptions(newRuleOptions) {
+    ruleOptions = newRuleOptions;
+    document.getElementById("rule-guess-box").hidden = ruleOptions.length === 0;
+    renderRuleList();
+}
+
+/**
+ * Collapses or expands the guess box. The arrow points up while the box is open.
+ */
+function toggleRuleGuessBox() {
+    const guessBox = document.getElementById("rule-guess-box");
+    const toggleButton = document.getElementById("rule-guess-toggle");
+    const isCollapsed = guessBox.classList.toggle("collapsed");
+    toggleButton.textContent = isCollapsed ? "▼" : "▲";
+    toggleButton.title = isCollapsed ? "Expand" : "Collapse";
+    toggleButton.setAttribute("aria-expanded", String(!isCollapsed));
+}
+
+/**
+ * Shows the rules that match the search text. An empty search shows all rules.
+ */
+function renderRuleList() {
+    const ruleList = document.getElementById("rule-list");
+    const searchText = document.getElementById("rule-search-input").value.trim().toLowerCase();
+    ruleList.replaceChildren();
+    document.getElementById("rule-guess-submit").hidden = guessedRuleName === null || isGuessSubmitted;
+
+    for (const ruleOption of ruleOptions) {
+        if (!ruleOption.description.toLowerCase().includes(searchText)) {
+            continue;
+        }
+
+        const ruleElement = document.createElement("button");
+        ruleElement.className = "rule-item";
+        ruleElement.textContent = ruleOption.description;
+        ruleElement.disabled = isGuessSubmitted;
+        ruleElement.classList.toggle("selected", ruleOption.name === guessedRuleName);
+        ruleElement.addEventListener("click", () => {
+            guessedRuleName = guessedRuleName === ruleOption.name ? null : ruleOption.name;
+            renderRuleList();
+        });
+        ruleList.appendChild(ruleElement);
+    }
 }
 
 /**

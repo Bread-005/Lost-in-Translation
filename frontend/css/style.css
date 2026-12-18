@@ -232,7 +232,7 @@ body {
         #messages-box {
             background: rgba(0, 0, 0, 0.7);
             color: white;
-            width: min(400px, 100%);
+            width: 100%;
             box-sizing: border-box;
             height: 60dvh;
             overflow-y: auto;
@@ -242,6 +242,21 @@ body {
             .message-sender {
                 color: gold;
                 font-weight: bold;
+            }
+
+            .system-info,
+            .system-info .message-sender {
+                color: lightskyblue;
+            }
+
+            .system-success,
+            .system-success .message-sender {
+                color: #2ecc40;
+            }
+
+            .system-error,
+            .system-error .message-sender {
+                color: red;
             }
         }
 
@@ -268,16 +283,127 @@ body {
             }
         }
 
-        #player-list-box {
-            position: fixed;
-            top: 15px;
-            right: 15px;
+        #chat-area {
+            position: relative;
+            width: min(400px, 100%);
+        }
+
+        #player-list-box,
+        #rule-guess-box:not([hidden]) {
             min-width: 160px;
             padding: 10px 15px;
             color: white;
             background: rgba(0, 0, 0, 0.7);
             border-radius: 12px;
+        }
 
+        #player-list-box {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+        }
+
+        #rule-guess-box:not([hidden]) {
+            position: absolute;
+            top: 0;
+            left: calc(100% + 15px);
+            box-sizing: border-box;
+            width: 240px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+
+            #rule-guess-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                cursor: pointer;
+            }
+
+            #rule-guess-title {
+                font-size: 12px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                opacity: 0.7;
+            }
+
+            #rule-guess-toggle {
+                height: 36px;
+                padding: 0 12px;
+                font-size: 20px;
+                color: white;
+                background: transparent;
+                border: none;
+            }
+
+            #rule-guess-submit {
+                height: auto;
+                padding: 10px 12px;
+                font-size: 16px;
+                font-weight: bold;
+                color: white;
+                background: dodgerblue;
+                border: none;
+                border-radius: 6px;
+                margin-top: 16px;
+
+                &:hover {
+                    background: #4aa8ff;
+                }
+            }
+
+            &.collapsed {
+                #rule-search-input,
+                #rule-list,
+                #rule-guess-submit {
+                    display: none;
+                }
+            }
+
+            #rule-search-input {
+                width: 100%;
+                height: 32px;
+                box-sizing: border-box;
+                font-size: 15px;
+            }
+
+            #rule-list {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                max-height: 200px;
+                overflow-x: auto;
+                overflow-y: auto;
+
+                .rule-item {
+                    flex-shrink: 0;
+                    height: auto;
+                    padding: 10px 12px;
+                    font-size: 17px;
+                    text-align: left;
+                    white-space: normal;
+                    overflow-wrap: anywhere;
+                    color: white;
+                    background: rgba(255, 255, 255, 0.1);
+                    border: 2px solid transparent;
+                    border-radius: 6px;
+
+                    &:hover:not(:disabled) {
+                        background: rgba(255, 255, 255, 0.25);
+                    }
+
+                    &:disabled {
+                        cursor: default;
+                    }
+
+                    &.selected {
+                        border-color: gold;
+                    }
+                }
+            }
+        }
+
+        #player-list-box {
             #player-list-title {
                 font-size: 12px;
                 text-transform: uppercase;
