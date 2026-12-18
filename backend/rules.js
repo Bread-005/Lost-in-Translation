@@ -10,7 +10,7 @@ function hideEverySecondSign(text) {
 
 function hideEverySecondWord(text) {
     let result = "";
-    const words = text.split(" ");
+    const words = text.split(/\s+/);
 
     for (let i = 0; i < words.length; i++) {
         if (i % 2 === 0) {

@@ -73,6 +73,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    // Undo the keyboard shortcut that turns a double space into ". "
+    const messageInput = document.getElementById("message-input");
+    let previousMessageValue = "";
+    messageInput.addEventListener("input", () => {
+        const isDoubleSpaceShortcut = previousMessageValue.endsWith(" ")
+            && messageInput.value === previousMessageValue.slice(0, -1) + ". ";
+        if (isDoubleSpaceShortcut) {
+            messageInput.value = previousMessageValue + " ";
+        }
+        previousMessageValue = messageInput.value;
+    });
+
     document.getElementById("send-message-button").addEventListener("click", () => {
         if (document.getElementById("message-input").value.trim()) {
             sendMessage(document.getElementById("message-input").value);

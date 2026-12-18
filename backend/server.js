@@ -161,10 +161,11 @@ function createRoomFromWaitingPlayers() {
 /**
  * Stores a chat message and sends the room history to every player in the sender's room.
  */
-function writeMessage(idSender, text) {
+function writeMessage(idSender, rawText) {
     const roomName = sessions.get(idSender).roomName;
+    const text = rawText.trim();
 
-    if (roomName === LOBBY || roomName === WAITING_ROOM) {
+    if (roomName === LOBBY || roomName === WAITING_ROOM || text === '') {
         return;
     }
 
