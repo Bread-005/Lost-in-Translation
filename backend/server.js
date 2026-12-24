@@ -295,6 +295,25 @@ function resetGame(room, roomSessions) {
 }
 
 /**
+ * Test only: Tells if the players Bread1 and Bread2 are both in the room.
+ */
+function hasTestPlayers(room) {
+    const playerNames = [...room.idPlayers].map((idPlayer) => sessions.get(idPlayer).playerName);
+
+    return playerNames.includes('Bread1') && playerNames.includes('Bread2');
+}
+
+/**
+ * Test only: Makes sure the last rule of the rule list is always handed out.
+ */
+function moveLastRuleToFront(shuffledRules) {
+    const lastRule = rules[rules.length - 1];
+    const otherRules = shuffledRules.filter((rule) => rule !== lastRule);
+
+    shuffledRules.splice(0, shuffledRules.length, lastRule, ...otherRules);
+}
+
+/**
  * Gives every player of the room a different secret rule. The rule stays on the server.
  * Does nothing in the lobby, in the waiting room, after the start or with too few rules.
  */
@@ -314,6 +333,10 @@ function startGame(idPlayer) {
     const shuffledRules = [...rules].sort(() => {
         return Math.random() - 0.5;
     });
+
+    if (hasTestPlayers(room)) {
+        moveLastRuleToFront(shuffledRules);
+    }
 
     [...room.idPlayers].forEach((idRoomPlayer, index) => {
         sessions.get(idRoomPlayer).ruleName = shuffledRules[index].name;
