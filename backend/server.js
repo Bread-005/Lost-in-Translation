@@ -1,7 +1,9 @@
+import express from "express";
+import http from "http";
 import {WebSocketServer, WebSocket} from "ws";
 import {rules, getRuleByName, getRuleOptions} from "./rules.js";
 
-const PORT = 8080;
+const PORT = process.env.PORT || 3050;
 const LOBBY = 'lobby';
 const WAITING_ROOM = 'waiting';
 const PLAYERS_PER_MATCH = 2;
@@ -465,10 +467,17 @@ function disconnectPlayer(idPlayer, socket) {
 }
 
 /**
- * Starts the WebSocket server. Every new player starts in the lobby.
+ * Starts the HTTP and WebSocket server on one port. Every new player starts in the lobby.
  */
 function startServer() {
-    const server = new WebSocketServer({port: PORT});
+    const app = express();
+    const httpServer = http.createServer(app);
+    const server = new WebSocketServer({server: httpServer});
+
+    app.get('/health', (request, response) => {
+        response.sendStatus(200);
+    });
+
     createRoom(LOBBY, false);
     createRoom(WAITING_ROOM, false);
 
@@ -491,7 +500,9 @@ function startServer() {
         });
     });
 
-    console.log(`WebSocket server listening on port ${PORT}`);
+    httpServer.listen(PORT, '0.0.0.0', () => {
+        console.log(`Server listening on port ${PORT}`);
+    });
 }
 
 startServer();

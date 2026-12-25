@@ -1,5 +1,6 @@
 const idPlayer = getIdPlayer();
-const socket = new WebSocket(`ws://localhost:8080?idPlayer=${idPlayer}`);
+const SERVER_URL = 'wss://lost-in-translation-d7te.onrender.com';
+const socket = new WebSocket(`${SERVER_URL}?idPlayer=${idPlayer}`);
 const TOAST_MILLISECONDS = 3000;
 const GAME_BANNER_MILLISECONDS = 2500;
 let pendingPlayerName = null;
