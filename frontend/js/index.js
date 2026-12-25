@@ -30,6 +30,10 @@ document.addEventListener("DOMContentLoaded", () => {
     showPage("lobby-page");
     showPlayerName(sessionStorage.getItem("playerName"));
 
+    updateConnectionOverlay();
+    socket.addEventListener("open", updateConnectionOverlay);
+    socket.addEventListener("close", updateConnectionOverlay);
+
     socket.addEventListener("message", (event) => {
         handleServerMessage(JSON.parse(event.data));
     });
@@ -111,6 +115,20 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 });
+
+/**
+ * Shows a spinner while the socket connects. Shows a hint when the connection is lost.
+ * The overlay blocks all clicks, so nothing can be sent before the socket is open.
+ */
+function updateConnectionOverlay() {
+    const overlay = document.getElementById("connection-overlay");
+    const isClosed = socket.readyState === WebSocket.CLOSING || socket.readyState === WebSocket.CLOSED;
+    overlay.hidden = socket.readyState === WebSocket.OPEN;
+    overlay.dataset.state = isClosed ? "closed" : "connecting";
+    document.getElementById("connection-text").textContent = isClosed
+        ? "Connection lost. Please reload the page."
+        : "Connecting to server...";
+}
 
 function findRoom() {
     const playerName = document.getElementById("player-name-input").value.trim()
